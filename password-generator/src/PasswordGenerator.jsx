@@ -16,6 +16,8 @@ function PasswordGenerator() {
 
     const [strength, setStrength] = useState('Weak');
 
+    const [error, setError] = useState('');
+
     useEffect(() => {
         let score = 0;
 
@@ -34,6 +36,13 @@ function PasswordGenerator() {
     }, [length, numberAllowed, characterAllowed]);
 
     const generatePassword = useCallback(() => {
+
+        setError('');
+
+        if (!numberAllowed && !characterAllowed) {
+            setError('Please select Numbers or Special Characters.');
+            return;
+        }
 
         if (length < 6 || length > 100) {
             alert('Password length must be between 6 and 100 characters.');
@@ -83,9 +92,35 @@ function PasswordGenerator() {
         }, 500);
         }, [length, numberAllowed, characterAllowed, excludeSimilar]);
 
+        useEffect(() => {
+            if (numberAllowed || characterAllowed) {
+                generatePassword();
+            }
+        }, [generatePassword, numberAllowed, characterAllowed]);
+
         const copyPassword = () => {
             navigator.clipboard.writeText(password);
         };
+
+        useEffect(() => {
+            const handleKeyDown = (event) => {
+                if (event.ctrlKey && event.key === 'Enter') {
+                    event.preventDefault();
+                    generatePassword();
+                }
+
+                if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'c') {
+                    event.preventDefault();
+                    navigator.clipboard.writeText(password);
+                }
+            };
+
+            window.addEventListener('keydown', handleKeyDown);
+
+            return () => {
+                window.removeEventListener('keydown', handleKeyDown);
+            };
+        }, [generatePassword, password]);
 
   return (
     <div className="w-full max-w-md mx-auto shadow-md rounded-lg px-4 py-3 my-8 bg-gray-800 text-orange-500">
@@ -106,6 +141,12 @@ function PasswordGenerator() {
                 Copy
             </button>
         </div>
+
+        {error && (
+            <p className="text-red-400 text-sm mb-3">
+                {error}
+            </p>
+        )}
 
         <div className="flex items-center gap-x-2 mb-4">
             <input
